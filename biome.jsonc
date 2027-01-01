@@ -5,5 +5,7 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
+  // Biome's Markdown formatter breaks VitePress frontmatter and `:::` containers.
+  "files": { "includes": ["**", "!**/*.md"] },
   "plugins": ["@xerobi/biome/presets/recommended"]
 }

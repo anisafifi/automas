@@ -1,22 +1,80 @@
 {
   "name": "automas",
-  "module": "src/index.ts",
+  "version": "0.1.0",
+  "description": "Unofficial, tree-shakable TypeScript client for the Automas (Bangladesh) SMS API",
+  "keywords": [
+    "automas",
+    "sms",
+    "bulk-sms",
+    "bangladesh",
+    "bangla",
+    "otp",
+    "cloudflare-workers"
+  ],
+  "license": "MIT",
+  "author": "Anis Afifi (https://github.com/anisafifi)",
+  "homepage": "https://anisafifi.github.io/automas/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anisafifi/automas.git"
+  },
+  "bugs": "https://github.com/anisafifi/automas/issues",
   "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./sms": {
+      "types": "./dist/sms/index.d.ts",
+      "default": "./dist/sms/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "bun@1.5.0",
   "scripts": {
-    "typecheck": "bun check",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "check": "biome check .",
     "fix": "biome check --write .",
-    "lint:plugins": "biome lint --only=plugin ."
+    "lint:plugins": "biome lint --only=plugin .",
+    "check:package": "publint --strict && node scripts/check-treeshake.mjs",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "verify": "npm run check && npm run typecheck && npm run test && npm run build && npm run check:package && npm run docs:build",
+    "prepack": "npm run build",
+    "publish": "node scripts/publish.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@types/bun": "latest",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
     "@xerobi/biome": "^0.2.8",
-    "lefthook": "^2.3.3"
+    "esbuild": "^0.28.2",
+    "lefthook": "^2.3.3",
+    "publint": "^0.3.25",
+    "typescript": "^7.1.2",
+    "vitepress": "^1.6.4",
+    "vitest": "^5.1.2"
   },
-  "peerDependencies": {
-    "typescript": "^7"
+  "overrides": {
+    "vite": "^6.4.6"
   }
 }

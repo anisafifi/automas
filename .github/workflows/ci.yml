@@ -30,6 +30,8 @@ jobs:
       - run: npm run --if-present typecheck
       - run: npm run --if-present test
       - run: npm run --if-present build
+      - run: npm run check:package
+      - run: npm run docs:build
 
   secrets:
     name: Secret scan

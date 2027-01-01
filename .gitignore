@@ -39,3 +39,7 @@ node_modules/
 *.log
 dist/
 coverage/
+
+# VitePress
+docs/.vitepress/cache
+docs/.vitepress/dist

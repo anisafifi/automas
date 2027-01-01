@@ -1,23 +1,50 @@
 # automas
 
-To install dependencies:
+[![npm](https://img.shields.io/npm/v/automas)](https://www.npmjs.com/package/automas)
+[![CI](https://github.com/anisafifi/automas/actions/workflows/ci.yml/badge.svg)](https://github.com/anisafifi/automas/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-```bash
+Unofficial, tree-shakable TypeScript client for the [Automas](https://automas.com.bd) (Bangladesh)
+SMS API. No runtime dependencies. Works on Node.js 22+, Bun and Cloudflare Workers.
+
+**[Documentation](https://anisafifi.github.io/automas/)**
+
+```sh
+npm install automas
+```
+
+```sh
+AUTOMAS_API_KEY=your-api-key
+AUTOMAS_SENDER_ID=your-sender-id
+```
+
+```ts
+import { createSmsClient } from 'automas/sms'
+
+const sms = createSmsClient() // on Workers: createSmsClient({ env })
+
+await sms.send({ to: '01712345678', message: 'Hello' })
+await sms.send({ to: ['01712345678', '01812345678'], message: 'আগামীকাল অফিস বন্ধ' })
+await sms.sendMany([{ to: '01712345678', message: 'Your invoice is ready' }])
+const { balance } = await sms.getBalance()
+```
+
+- Bangla, emoji and long messages are detected automatically.
+- Bangladeshi numbers are validated and normalized before anything is sent.
+- Results are reported per recipient; sends are never retried automatically.
+- Use it server-side only: the API key can spend your balance.
+
+## Development
+
+```sh
 bun install
+bun run test        # Vitest (not "bun test", which is Bun's own runner)
+bun run verify      # everything CI checks
+bun run docs:dev
 ```
 
-To run:
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [releasing](docs/contributing/releasing.md).
 
-```bash
-bun run src/index.ts
-```
+## License
 
-To type check:
-
-```bash
-bun check
-```
-
-Run `bun lint` to find problems in the code and `bun fmt` to format it.
-
-This project was created using `bun init` in bun v1.5.0. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+[MIT](LICENSE). Not affiliated with or endorsed by Automas.
