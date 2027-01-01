@@ -1,6 +1,6 @@
 {
   "name": "automas",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Unofficial, tree-shakable TypeScript client for the Automas (Bangladesh) SMS API",
   "keywords": [
     "automas",
