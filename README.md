@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Unofficial, tree-shakable TypeScript client for the [Automas](https://automas.com.bd) (Bangladesh)
-SMS API. No runtime dependencies. Works on Node.js 22+, Bun and Cloudflare Workers.
+SMS API. The library imports no dependencies; the bundled CLI uses three. Works on Node.js 22.12+, Bun and Cloudflare Workers.
 
 **[Documentation](https://anisafifi.github.io/automas/)**
 
@@ -28,6 +28,21 @@ await sms.send({ to: ['01712345678', '01812345678'], message: 'আগামী�
 await sms.sendMany([{ to: '01712345678', message: 'Your invoice is ready' }])
 const { balance } = await sms.getBalance()
 ```
+
+## Command line
+
+```sh
+npm install -g automas
+automas init                 # save your API key and sender ID
+automas                      # interactive menu
+automas sms send -t 01712345678 -m "Hello"
+automas sms send-many messages.csv --dry-run
+automas sms balance --json
+```
+
+See the [CLI guide](https://anisafifi.github.io/automas/cli/usage).
+
+## Library notes
 
 - Bangla, emoji and long messages are detected automatically.
 - Bangladeshi numbers are validated and normalized before anything is sent.

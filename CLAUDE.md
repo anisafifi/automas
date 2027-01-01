@@ -11,7 +11,8 @@ Default to using Bun instead of Node.js.
 
 ## This library
 
-- `src/` uses standard Web APIs only: no Bun or Node APIs, no runtime dependencies.
+- The library (`src/`, except `src/cli/`) uses standard Web APIs only and imports no dependencies.
+- `src/cli/` may use Node APIs, commander, @clack/prompts and picocolors. The library never imports it.
 - Import with `.js` extensions. Keep modules side-effect free so tree shaking works.
 - One folder per service (`src/sms/`), exposed as `automas/<service>` in `package.json`.
 - Never retry sends. Never put the API key in logs or errors.

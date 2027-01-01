@@ -4,7 +4,7 @@ The library uses only `fetch`, `URL`, `AbortSignal` and other standard Web APIs.
 
 ## Node.js and Bun
 
-Node.js 22 or later, or Bun. `createSmsClient()` reads `process.env`.
+Node.js 22.12 or later, or Bun. `createSmsClient()` reads `process.env`.
 
 ## Cloudflare Workers
 

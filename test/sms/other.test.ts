@@ -88,6 +88,13 @@ describe('getBalance', () => {
     )
   })
 
+  it('never reports an uncertain delivery, since nothing is sent', async () => {
+    for (const reply of [new TypeError('reset'), { response: '' }]) {
+      const error = await getSmsBalance({ ...base, fetch: mockFetch(reply) }).catch((e) => e)
+      expect(error.deliveryUnknown).toBe(false)
+    }
+  })
+
   it('retries transient failures', async () => {
     const fetch = mockFetch(new TypeError('reset'), { response: '10.00' })
     await expect(getSmsBalance({ ...base, fetch })).resolves.toMatchObject({ balance: 10 })

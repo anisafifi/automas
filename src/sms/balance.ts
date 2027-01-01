@@ -42,7 +42,11 @@ export async function getSmsBalance(
         (error.code === 'NETWORK' ||
           error.code === 'TIMEOUT' ||
           (error instanceof AutomasHttpError && error.status >= 500))
-      if (!retryable || attempt >= ATTEMPTS) throw error
+      if (!retryable || attempt >= ATTEMPTS) {
+        // A balance check sends nothing, so there is no delivery to be unsure about.
+        if (error instanceof AutomasError) Object.assign(error, { deliveryUnknown: false })
+        throw error
+      }
       await new Promise((resolve) => setTimeout(resolve, 250 * attempt))
     }
   }

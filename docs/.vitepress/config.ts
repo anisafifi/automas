@@ -10,6 +10,7 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/guide/getting-started' },
       { text: 'SMS', link: '/sms/sending' },
+      { text: 'CLI', link: '/cli/usage' },
       { text: 'npm', link: 'https://www.npmjs.com/package/automas' },
     ],
     sidebar: [
@@ -32,6 +33,7 @@ export default defineConfig({
           { text: 'Provider API notes', link: '/sms/provider-notes' },
         ],
       },
+      { text: 'CLI', items: [{ text: 'Command line', link: '/cli/usage' }] },
       { text: 'Project', items: [{ text: 'Releasing', link: '/contributing/releasing' }] },
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/anisafifi/automas' }],

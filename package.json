@@ -9,7 +9,8 @@
     "bangladesh",
     "bangla",
     "otp",
-    "cloudflare-workers"
+    "cloudflare-workers",
+    "cli"
   ],
   "license": "MIT",
   "author": "Anis Afifi (https://github.com/anisafifi)",
@@ -20,7 +21,9 @@
   },
   "bugs": "https://github.com/anisafifi/automas/issues",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/cli/bin.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -37,14 +40,14 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "publishConfig": {
     "access": "public"
   },
   "packageManager": "bun@1.5.0",
   "scripts": {
-    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && tsc -p tsconfig.cli.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -76,5 +79,13 @@
   },
   "overrides": {
     "vite": "^6.4.6"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.1",
+    "commander": "^15.1.0",
+    "picocolors": "^1.1.1"
+  },
+  "bin": {
+    "automas": "dist/cli/bin.js"
   }
 }
