@@ -110,6 +110,12 @@ describe('send', () => {
     expect(t.text()).toContain('before resending')
   })
 
+  it('shows an unrecognized reply, without the API key', async () => {
+    const t = setup({ replies: ['odd reply for test-key'] })
+    expect(await run([...SEND, '-y'], t.ctx)).toBe(4)
+    expect(t.text()).toContain('Automas replied: "odd reply for [redacted]"')
+  })
+
   it('names invalid numbers', async () => {
     const t = setup()
     expect(await run(['sms', 'send', '-t', '123', '-m', 'x', '-y'], t.ctx)).toBe(2)

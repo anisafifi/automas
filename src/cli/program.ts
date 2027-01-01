@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { Command, CommanderError, Option } from 'commander'
 import pc from 'picocolors'
 
-import { AutomasError } from '../core/errors.js'
+import { AutomasError, AutomasHttpError, AutomasResponseError } from '../core/errors.js'
 import { AutomasSmsError } from '../sms/batch.js'
 import { analyzeMessage } from '../sms/message.js'
 import { describeSmsStatus } from '../sms/status.js'
@@ -142,6 +142,12 @@ function report(ctx: CliContext, error: unknown, json: boolean): number {
   const message = error instanceof Error ? error.message : String(error)
   const invalid = (error as { invalid?: string[] }).invalid
   ctx.stderr(pc.red(invalid?.length ? `${message}: ${invalid.join(', ')}` : message))
+
+  // The library redacts the API key; JSON.stringify neutralizes terminal control characters.
+  if (error instanceof AutomasResponseError || error instanceof AutomasHttpError) {
+    const body = JSON.stringify(error.body) ?? ''
+    ctx.stderr(`Automas replied: ${body.length > 1000 ? `${body.slice(0, 1000)}…` : body}`)
+  }
 
   if (error instanceof CliError) return error.exitCode
   if (!(error instanceof AutomasError)) return EXIT.failed
