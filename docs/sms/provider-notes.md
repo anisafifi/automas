@@ -3,6 +3,13 @@
 The Automas documentation leaves some behavior unspecified. This library's choices are listed so
 you know what has **not been confirmed against the live API**.
 
+## Confirmed on the live API
+
+`/smsapiv4` returns a bare array, `[{"status":0,"id":…,"msisdn":"8801…"}]`, not the documented
+`{"response":[…]}`. Both are accepted.
+
+## Unconfirmed
+
 | Topic                                                                   | Assumption                                               |
 | ----------------------------------------------------------------------- | -------------------------------------------------------- |
 | Unicode or long text on `/smsapiv4` (scheduled, or `transport: 'json'`) | Same `smsformat=8` and `type=long` values as `/smsapiv3` |

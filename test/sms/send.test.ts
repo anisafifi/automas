@@ -36,6 +36,21 @@ describe('send', () => {
     expect(result.messages[0]).toMatchObject({ to: A, id: 100, statusCode: 0, status: 'Success' })
   })
 
+  // Seen on the live /smsapiv4: no `response` wrapper, unlike the documentation.
+  it.each(['json', 'query'] as const)('accepts a bare array reply (%s)', async (transport) => {
+    const fetch = mockFetch([{ status: 0, id: 16765352, msisdn: A }])
+    const result = await sendSms({ ...base, fetch, transport }, { to: A, message: 'Hi' })
+    expect(result).toMatchObject({ ok: true, accepted: 1 })
+    expect(result.messages[0]).toMatchObject({ id: 16765352, statusCode: 0 })
+  })
+
+  it('still reports a rejection sent as a bare array', async () => {
+    const fetch = mockFetch([{ status: 1000 }])
+    await expect(sendSms({ ...base, fetch }, { to: A, message: 'Hi' })).rejects.toMatchObject({
+      statusCode: 1000,
+    })
+  })
+
   it('uses the query endpoint with smsformat=8 for Bangla', async () => {
     const fetch = mockFetch(ok(A))
     await sendSms({ ...base, fetch }, { to: A, message: 'হ্যালো' })

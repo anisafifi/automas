@@ -67,13 +67,17 @@ function findEntry(entries: Set<Entry>, recipient: Recipient): Entry | undefined
 }
 
 /**
- * Reads `{ response: [...] }`, and also the undocumented error shapes a gateway may use:
+ * Reads the bare array the live `/smsapiv4` returns, the documented `{ response: [...] }`, and
+ * the undocumented error shapes a gateway may use:
  * `{ response: { status } }`, `{ response: 103 }`, `{ status: 103 }`.
  */
 function readEntries(body: unknown): Entry[] | undefined {
-  if (!isRecord(body)) return undefined
-  const inner = 'response' in body ? body.response : body
-  const list = Array.isArray(inner) ? inner : [isRecord(inner) ? inner : { status: inner }]
+  let list: unknown[]
+  if (Array.isArray(body)) list = body
+  else if (isRecord(body)) {
+    const inner = 'response' in body ? body.response : body
+    list = Array.isArray(inner) ? inner : [isRecord(inner) ? inner : { status: inner }]
+  } else return undefined
 
   const entries: Entry[] = []
   for (const item of list) {
