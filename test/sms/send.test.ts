@@ -169,6 +169,20 @@ describe('send', () => {
     await expect(send(mockFetch('<html>'))).rejects.toThrow(AutomasResponseError)
   })
 
+  // Seen live: the server crashed while writing its reply, so the message may have gone out.
+  it.each([500, 200])(
+    'treats a server error page as unknown delivery (HTTP %i)',
+    async (status) => {
+      const page = [
+        { status: 500, error: 'Internal Server Error', message: 'x', path: '/smsapiv4' },
+      ]
+      const fetch = mockFetch(new Response(JSON.stringify(page), { status }))
+      const error = await sendSms({ ...base, fetch }, { to: A, message: 'Hi' }).catch((e) => e)
+      expect(error).toBeInstanceOf(status === 500 ? AutomasHttpError : AutomasResponseError)
+      expect(error.deliveryUnknown).toBe(true)
+    },
+  )
+
   it('times out', async () => {
     const hang = (_: string, init: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {

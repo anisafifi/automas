@@ -1,5 +1,5 @@
 /**
- * Automas SMS: single, bulk and dynamic messages, and account balance.
+ * Automas SMS: single, bulk and personalized messages, and account balance.
  *
  * @example
  * ```ts

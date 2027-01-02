@@ -13,13 +13,11 @@ export interface Recipient {
 interface Entry {
   status: number
   id: number | string | undefined
-  cid: number | undefined
   msisdn: string | undefined
 }
 
 /**
  * Turns an Automas send response into one result per recipient.
- * Handles the single-send (`id`) and dynamic-send (`cid`, `sid`) shapes.
  */
 export function toMessageResults(
   response: HttpResult,
@@ -34,9 +32,7 @@ export function toMessageResults(
   // An account-level failure is reported once, without a number: it applies to everyone.
   const [first] = entries
   const global =
-    entries.length === 1 && first && first.status !== 0 && !first.msisdn && first.cid === undefined
-      ? first
-      : undefined
+    entries.length === 1 && first && first.status !== 0 && !first.msisdn ? first : undefined
 
   const unused = new Set(entries)
   return recipients.map((recipient) => {
@@ -57,11 +53,7 @@ export function toMessageResults(
 
 function findEntry(entries: Set<Entry>, recipient: Recipient): Entry | undefined {
   for (const entry of entries) {
-    if (recipient.clientId !== undefined && entry.cid !== undefined) {
-      if (entry.cid === recipient.clientId) return entry
-    } else if (entry.msisdn && normalizeMsisdn(entry.msisdn) === recipient.to) {
-      return entry
-    }
+    if (entry.msisdn && normalizeMsisdn(entry.msisdn) === recipient.to) return entry
   }
   return undefined
 }
@@ -72,6 +64,7 @@ function findEntry(entries: Set<Entry>, recipient: Recipient): Entry | undefined
  * `{ response: { status } }`, `{ response: 103 }`, `{ status: 103 }`.
  */
 function readEntries(body: unknown): Entry[] | undefined {
+  if (isServerError(body)) return undefined
   let list: unknown[]
   if (Array.isArray(body)) list = body
   else if (isRecord(body)) {
@@ -84,15 +77,24 @@ function readEntries(body: unknown): Entry[] | undefined {
     if (!isRecord(item)) return undefined
     const status = toInteger(item.status)
     if (status === undefined) return undefined
-    const id = item.sid ?? item.id
+    const { id } = item
     entries.push({
       status,
       id: typeof id === 'number' || typeof id === 'string' ? id : undefined,
-      cid: toInteger(item.cid),
       msisdn: typeof item.msisdn === 'string' ? item.msisdn : undefined,
     })
   }
   return entries.length > 0 ? entries : undefined
+}
+
+/**
+ * The web framework's own error page, for example
+ * `{ "status": 500, "error": "Internal Server Error", "path": "/smsapimany" }`.
+ * Its `status` is an HTTP status, not an Automas code.
+ */
+export function isServerError(body: unknown): boolean {
+  const first = Array.isArray(body) ? body[0] : body
+  return isRecord(first) && typeof first.error === 'string' && typeof first.path === 'string'
 }
 
 /** Accepts `103` and `"103"`. */

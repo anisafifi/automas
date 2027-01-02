@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   AutomasApiError,
+  AutomasHttpError,
   AutomasResponseError,
   analyzeMessage,
   describeSmsStatus,
@@ -12,28 +13,22 @@ import {
 import { base, callOf, mockFetch } from '../helpers.js'
 
 describe('sendMany', () => {
-  const reply = {
-    response: [
-      { status: 0, cid: 2, sid: 12, msisdn: '8801812345678' },
-      { status: 0, cid: 1, sid: 11, msisdn: '8801712345678' },
-    ],
-  }
+  const A = '8801712345678'
+  const B = '8801812345678'
+  const accepted = (msisdn: string, id: number) => [{ status: 0, id, msisdn }]
+  const two = [
+    { to: '01712345678', message: 'one' },
+    { to: '01812345678', message: 'দুই' },
+  ]
 
-  it('posts the dynamic format and matches results by cid', async () => {
-    const fetch = mockFetch(reply)
-    const result = await sendManySms({ ...base, fetch }, [
-      { to: '01712345678', message: 'one' },
-      { to: '01812345678', message: 'two' },
-    ])
-    expect(callOf(fetch).url.pathname).toBe('/smsapimany')
-    expect(callOf(fetch).json).toEqual({
-      apikey: 'test-key',
-      sender: 'TESTSENDER',
-      messages: [
-        { id: 1, msisdn: '8801712345678', smstext: 'one' },
-        { id: 2, msisdn: '8801812345678', smstext: 'two' },
-      ],
-    })
+  it('sends one request per message, choosing the endpoint for each', async () => {
+    const fetch = mockFetch(accepted(A, 11), accepted(B, 12))
+    const result = await sendManySms({ ...base, fetch }, two)
+
+    expect(callOf(fetch, 0).url.pathname).toBe('/smsapiv4')
+    expect(callOf(fetch, 0).json).toMatchObject({ msg: 'one', contacts: A })
+    expect(callOf(fetch, 1).url.pathname).toBe('/smsapiv3')
+    expect(callOf(fetch, 1).url.searchParams.get('smsformat')).toBe('8')
     expect(result.messages.map((m) => [m.clientId, m.id])).toEqual([
       [1, 11],
       [2, 12],
@@ -41,17 +36,28 @@ describe('sendMany', () => {
   })
 
   it('assigns IDs that do not collide with yours', async () => {
-    const fetch = mockFetch(reply)
-    await sendManySms({ ...base, fetch }, [
-      { to: '01712345678', message: 'one' },
-      { to: '01812345678', message: 'two', id: 1 },
+    const fetch = mockFetch(accepted(A, 11), accepted(B, 12))
+    const result = await sendManySms({ ...base, fetch }, [
+      { to: A, message: 'one' },
+      { to: B, message: 'two', id: 1 },
     ])
-    expect(callOf(fetch).json.messages.map((m: { id: number }) => m.id)).toEqual([2, 1])
+    expect(result.messages.map((m) => m.clientId)).toEqual([2, 1])
+  })
+
+  it('stops after a failure in transit and reports what was sent', async () => {
+    const fetch = mockFetch(accepted(A, 11), new TypeError('reset'))
+    const result = await sendManySms({ ...base, fetch }, [...two, { to: A, message: 'three' }])
+    expect(result.messages.map((m) => m.status)).toEqual([
+      'Success',
+      'Delivery unknown',
+      'Not sent',
+    ])
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 
   it('rejects repeated or invalid IDs', async () => {
-    const fetch = mockFetch(reply)
-    const message = { to: '01712345678', message: 'x' }
+    const fetch = mockFetch(accepted(A, 1))
+    const message = { to: A, message: 'x' }
     for (const ids of [[5, 5], [0], [1.5]]) {
       await expect(
         sendManySms(
@@ -93,6 +99,13 @@ describe('getBalance', () => {
       const error = await getSmsBalance({ ...base, fetch: mockFetch(reply) }).catch((e) => e)
       expect(error.deliveryUnknown).toBe(false)
     }
+  })
+
+  it('reads a server error page as HTTP, not as an Automas code', async () => {
+    const page = { status: 500, error: 'Internal Server Error', path: '/getbalancev3' }
+    const fetch = mockFetch(new Response(JSON.stringify(page), { status: 500 }))
+    await expect(getSmsBalance({ ...base, fetch })).rejects.toThrow(AutomasHttpError)
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 
   it('retries transient failures', async () => {

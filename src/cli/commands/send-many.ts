@@ -27,11 +27,6 @@ export async function sendMany(
   const infos = messages.map((m) => analyzeMessage(m.message))
   const parts = infos.reduce((total, info) => total + info.segments, 0)
   const plan = `${messages.length} message(s), ${parts} part(s)`
-  if (infos.some((info) => info.long || info.encoding === 'unicode')) {
-    ctx.stderr(
-      pc.yellow('Warning: Automas documents no Unicode or long-message support for this endpoint.'),
-    )
-  }
 
   if (flags.dryRun) {
     ctx.stdout(

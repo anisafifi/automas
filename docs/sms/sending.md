@@ -24,10 +24,8 @@ const result = await sms.sendMany([
 result.messages.map((m) => [m.clientId, m.ok, m.id])
 ```
 
-::: warning
-Automas documents no Unicode or long-message flag for this endpoint. Test Bangla and long texts
-with your account before relying on them, or call `send` for each.
-:::
+Each message is its own request, sent in order, so Bangla and long texts work. If a request fails
+in transit, the remaining messages are marked `Not sent`.
 
 ## Numbers
 

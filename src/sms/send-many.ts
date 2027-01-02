@@ -2,14 +2,17 @@ import { AutomasValidationError } from '../core/errors.js'
 import { request } from '../core/http.js'
 import { sendInBatches } from './batch.js'
 import { requireSenderId, resolveSmsConfig } from './config.js'
+import { analyzeMessage } from './message.js'
 import { normalizeAll } from './msisdn.js'
+import { buildSendRequest } from './request.js'
 import type { OutgoingMessage, SendManyOptions, SendResult, SmsOptions } from './types.js'
 
 /**
- * Sends a different message to each number ("dynamic SMS", `/smsapimany`).
+ * Sends a different message to each number, one request per message.
  *
- * The Automas documentation lists no Unicode or long-message flag for this endpoint. Test
- * Bangla and long texts with your account, or use `sendSms` for them.
+ * Automas also has a "dynamic SMS" endpoint (`/smsapimany`), but it answered with a server error
+ * in live testing, so the proven single-send endpoints are used instead. Bangla and long messages
+ * are detected per message. If a request fails in transit, the rest are not attempted.
  *
  * @throws {@link AutomasValidationError} for bad numbers, empty texts or repeated IDs.
  * @throws {@link AutomasSmsError} when Automas accepts none of the messages.
@@ -52,15 +55,15 @@ export async function sendManySms(
     return { to: numbers[index] as string, clientId, text: m.message }
   })
 
-  return sendInBatches(config, recipients, (batch) =>
-    request(config, {
-      path: '/smsapimany',
-      signal: callOptions.signal,
-      json: {
-        apikey: config.apiKey,
-        sender: senderId,
-        messages: batch.map((r) => ({ id: r.clientId, msisdn: r.to, smstext: r.text })),
-      },
-    }),
-  )
+  // A batch size of one gives each message its own request, with the usual failure handling.
+  return sendInBatches({ ...config, batchSize: 1 }, recipients, async (batch) => {
+    const [{ to, text }] = batch as [(typeof recipients)[number]]
+    const req = buildSendRequest(config, {
+      senderId,
+      message: text,
+      numbers: [to],
+      info: analyzeMessage(text),
+    })
+    return request(config, { ...req, signal: callOptions.signal })
+  })
 }

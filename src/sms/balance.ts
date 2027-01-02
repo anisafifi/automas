@@ -6,7 +6,7 @@ import {
 } from '../core/errors.js'
 import { type HttpResult, request } from '../core/http.js'
 import { resolveSmsConfig } from './config.js'
-import { isRecord, toInteger } from './response.js'
+import { isRecord, isServerError, toInteger } from './response.js'
 import { describeSmsStatus, SMS_STATUS } from './status.js'
 import type { Balance, CallOptions, SmsOptions } from './types.js'
 
@@ -56,7 +56,7 @@ function parseBalance(response: HttpResult): Balance {
   const { body } = response
   const value = isRecord(body) ? body.response : undefined
 
-  const code = errorCode(isRecord(body) ? body : {}, value)
+  const code = isServerError(body) ? undefined : errorCode(isRecord(body) ? body : {}, value)
   if (code !== undefined) throw new AutomasApiError(describeSmsStatus(code), code, body)
   if (!response.ok) throw new AutomasHttpError(response.status, body)
 

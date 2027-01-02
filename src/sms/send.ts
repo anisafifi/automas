@@ -1,9 +1,10 @@
 import { AutomasValidationError } from '../core/errors.js'
-import { type HttpRequest, request } from '../core/http.js'
+import { request } from '../core/http.js'
 import { sendInBatches } from './batch.js'
 import { requireSenderId, resolveSmsConfig } from './config.js'
 import { analyzeMessage } from './message.js'
 import { normalizeAll } from './msisdn.js'
+import { buildSendRequest } from './request.js'
 import type { SendInput, SingleMessageSendResult, SmsOptions } from './types.js'
 
 /**
@@ -35,39 +36,15 @@ export async function sendSms(
   const numbers = normalizeAll(typeof input.to === 'string' ? [input.to] : input.to)
   const recipients = [...new Set(numbers)].map((to) => ({ to }))
   const info = analyzeMessage(input.message, input.unicode)
-  const unicode = info.encoding === 'unicode'
-
-  const useJson =
-    input.scheduledAt !== undefined ||
-    config.transport === 'json' ||
-    (config.transport === 'auto' && !unicode && !info.long)
 
   const result = await sendInBatches(config, recipients, (batch) => {
-    const numbersInBatch = batch.map((r) => r.to)
-    const req: HttpRequest = useJson
-      ? {
-          path: '/smsapiv4',
-          json: {
-            api_key: config.apiKey,
-            senderid: senderId,
-            type: info.long ? 'long' : 'text',
-            scheduledDateTime: input.scheduledAt ?? '',
-            msg: input.message,
-            contacts: numbersInBatch.join('+'),
-            ...(unicode && { smsformat: '8' }),
-          },
-        }
-      : {
-          path: '/smsapiv3',
-          query: {
-            apikey: config.apiKey,
-            sender: senderId,
-            msisdn: numbersInBatch.join(','),
-            smstext: input.message,
-            ...(info.long && { type: 'long' }),
-            ...(unicode && { smsformat: '8' }),
-          },
-        }
+    const req = buildSendRequest(config, {
+      senderId,
+      message: input.message,
+      numbers: batch.map((r) => r.to),
+      info,
+      scheduledAt: input.scheduledAt,
+    })
     return request(config, { ...req, signal: input.signal })
   })
 

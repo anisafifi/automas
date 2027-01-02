@@ -124,13 +124,14 @@ describe('send', () => {
 })
 
 describe('send-many', () => {
-  const reply = { response: [{ status: 0, cid: 7, sid: 1, msisdn: A }] }
+  const reply = [{ status: 0, id: 1, msisdn: A }]
 
   it('reads CSV with a byte order mark and quoted text', async () => {
     const path = file('m.csv', '\uFEFFto,message,id\r\n01712345678,"Hi, ""Rahim""",7\r\n')
     const t = setup({ replies: [reply] })
     expect(await run(['sms', 'send-many', path, '-y'], t.ctx)).toBe(0)
-    expect(callOf(t.fetch).json.messages).toEqual([{ id: 7, msisdn: A, smstext: 'Hi, "Rahim"' }])
+    expect(callOf(t.fetch).json).toMatchObject({ contacts: A, msg: 'Hi, "Rahim"' })
+    expect(t.text()).toContain('ref 7')
   })
 
   it('reads JSON', async () => {
